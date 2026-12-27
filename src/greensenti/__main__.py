@@ -1,4 +1,8 @@
+from pathlib import Path
+from typing import get_type_hints
+
 import fire
+from fire.decorators import SetParseFns
 
 import greensenti.band_arithmetic as ba
 from greensenti import dhus, raster
@@ -29,6 +33,16 @@ def cli():
             "by-geometry": dhus.download_by_geometry,
         },
     }
+    # Fire uses named parsers for both positional arguments and flags.
+    for commands in cli_map.values():
+        for command in commands.values():
+            parsers = {
+                name: Path
+                for name, hint in get_type_hints(command).items()
+                if name != "return" and hint in (Path, Path | None)
+            }
+            SetParseFns(**parsers)(command)
+
     fire.Fire(cli_map)
 
 
