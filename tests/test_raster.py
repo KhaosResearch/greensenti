@@ -1,10 +1,12 @@
 import json
+import sys
 from pathlib import Path
 from typing import Tuple
 
 import numpy as np
 import pytest
 import rasterio
+from greensenti.__main__ import cli
 from greensenti.raster import (
     apply_mask,
     crop_by_shape,
@@ -125,6 +127,22 @@ def test_transform_image(tmp_path: Path, raster: Tuple[Path, np.ndarray]):
     transform_image(band=input_file, color_map=None, output=output_file)
     assert output_file.is_file()
     assert output_file.stat().st_size > 0
+
+
+@pytest.mark.parametrize("explicit_output", [False, True])
+def test_apply_mask_cli(monkeypatch, geojson: Path, raster: Tuple[Path, np.ndarray], explicit_output: bool):
+    input_file, _ = raster
+    args = ["greensenti", "raster", "apply-mask", str(input_file), str(geojson)]
+    output = input_file.with_name("test_masked.tif")
+    if explicit_output:
+        output = input_file.parent / "results" / "masked image.tif"
+        args.append(f"--output={output}")
+
+    monkeypatch.setattr(sys, "argv", args)
+    cli()
+
+    with rasterio.open(output) as result:
+        assert result.count == 1
 
 
 def test_apply_mask(tmp_path: Path, geojson: Path, raster: Tuple[Path, np.ndarray]):
